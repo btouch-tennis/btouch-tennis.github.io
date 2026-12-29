@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<!-- Messengers show these. The plan itself is after the # of the link, which no
+     server gets to see. -->
+<meta property="og:title" content="BTouch 테니스 일정">
+<meta property="og:description" content="눌러서 내 일정에 추가하기 · Tap to add it to your plans">
+<title>BTouch</title>
+<style>
+  :root { color-scheme: light; --court: #1c54cf; --ink: #0a2044; --quiet: #475a78; --ball: #e2f53c; }
+  * { box-sizing: border-box; margin: 0; }
+  body { font: 17px/1.5 system-ui, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+         color: var(--ink); background: #fff; word-break: keep-all; overflow-wrap: anywhere; }
+  header { background: var(--court); color: #fff; padding: 32px 20px 24px; border-bottom: 4px solid #fff;
+           box-shadow: 0 12px 0 var(--court); }
+  header p { opacity: .85; }
+  h1 { font-size: 28px; line-height: 1.3; margin-top: 4px; }
+  main { max-width: 560px; margin: 0 auto; padding: 36px 20px 32px; }
+  header > div { max-width: 520px; margin: 0 auto; }
+  dt { color: var(--quiet); font-size: 14px; }
+  dd { font-weight: 600; white-space: pre-line; padding-bottom: 12px; margin-bottom: 12px; border-bottom: 1px solid #d9dfea; }
+  a.add { display: block; margin-top: 20px; padding: 14px; border-radius: 14px; text-align: center;
+          background: var(--ball); color: var(--ink); font-weight: 700; text-decoration: none; }
+  a.add:focus-visible { outline: 3px solid var(--court); outline-offset: 3px; }
+  .hint { color: var(--quiet); font-size: 15px; margin-top: 12px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<header><div><p id="title"></p><h1 id="when"></h1></div></header>
+<main>
+  <dl id="details"></dl>
+  <a class="add" id="add" hidden></a>
+  <p class="hint" id="hint"></p>
+</main>
+<script>
+// Reads what lib/features/tennis_plans/shared_plan.dart writes. Change both together.
+const texts = {
+  ko: { title: '테니스 일정', length: '시간', kind: '종류', place: '장소', note: '메모',
+        add: 'BTouch에서 내 일정에 추가', hint: 'BTouch 앱이 있으면 바로 추가할 수 있어요',
+        damaged: '일정을 읽지 못했어요', damagedHint: '링크를 다시 받아 주세요',
+        newer: 'BTouch 앱에서 열어 주세요',
+        singles: '단식', doubles: '복식', rally: '랠리', lesson: '레슨',
+        time: (h, m) => [h && `${h}시간`, m && `${m}분`].filter(Boolean).join(' ') },
+  en: { title: 'Tennis', length: 'Duration', kind: 'Type', place: 'Place', note: 'Note',
+        add: 'Add to my plans in BTouch', hint: 'You need the BTouch app to add it',
+        damaged: 'Could not read the plan', damagedHint: 'Ask for the link again',
+        newer: 'Open it in the BTouch app',
+        singles: 'Singles', doubles: 'Doubles', rally: 'Rally', lesson: 'Lesson',
+        time: (h, m) => [h && `${h} h`, m && `${m} min`].filter(Boolean).join(' ') },
+};
+const language = (navigator.language || 'en').startsWith('ko') ? 'ko' : 'en';
+const t = texts[language];
+const element = (id) => document.getElementById(id);
+
+function read(data) {
+  const parts = /^1\.[\w-]{22}\.(20\d\d)(\d\d)(\d\d)\.(\d{4}|0)\.(\d{1,4})\.([a-z]+|0)\.([\w-]+)\.([\w-]+)\.z$/.exec(data);
+  if (!parts) return null;
+  const [year, month, day] = parts.slice(1, 4).map(Number);
+  const [time, minutes, kind, place, note] = parts.slice(4);
+  const text = (value) => value === '0' ? null : new TextDecoder('utf-8', { fatal: true }).decode(
+    Uint8Array.from(atob(value.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0)));
+  try {
+    const hasTime = time !== '0';
+    const on = new Date(year, month - 1, day, hasTime ? +time.slice(0, 2) : 0, hasTime ? +time.slice(2) : 0);
+    if (on.getMonth() !== month - 1) return null;
+    return { on, hasTime, minutes: Number(minutes), kind: kind === '0' ? null : kind, place: text(place), note: text(note) };
+  } catch { return null; }
+}
+
+function whenText({ on, hasTime }) {
+  const date = on.toLocaleDateString(language, {
+    year: on.getFullYear() === new Date().getFullYear() ? undefined : 'numeric', month: 'long', day: 'numeric' });
+  const weekday = on.toLocaleDateString(language, { weekday: 'short' });
+  const day = language === 'ko' ? `${date} (${weekday})` : `${weekday}, ${date}`;
+  if (!hasTime) return day;
+  // Keeps '오전 10:00' on one line.
+  const time = on.toLocaleTimeString(language, { hour: 'numeric', minute: '2-digit' }).replace(/\s/g, '\u00a0');
+  return `${day} ${time}`;
+}
+
+function show() {
+  const data = location.hash.slice(1);
+  const plan = read(data);
+  // A newer app may have made it, and may read it too.
+  const isNewer = Number(data.split('.')[0]) > 1;
+  document.documentElement.lang = language;
+  element('title').textContent = t.title;
+  element('details').replaceChildren();
+  element('add').hidden = !plan && !isNewer;
+  element('add').textContent = t.add;
+  element('add').href = 'btouch://plan/' + data.replace(/[^\w.-]/g, '');
+  element('hint').textContent = plan || isNewer ? t.hint : t.damagedHint;
+  if (!plan) { element('when').textContent = isNewer ? t.newer : t.damaged; return; }
+  element('when').textContent = whenText(plan);
+  for (const [name, value] of [
+    [t.length, t.time(Math.floor(plan.minutes / 60), plan.minutes % 60)],
+    [t.kind, t[plan.kind]], [t.place, plan.place], [t.note, plan.note],
+  ]) {
+    if (!value) continue;
+    // As text, never as HTML: anybody can make a link.
+    const [dt, dd] = [document.createElement('dt'), document.createElement('dd')];
+    dt.textContent = name; dd.textContent = value;
+    element('details').append(dt, dd);
+  }
+}
+addEventListener('hashchange', show);
+show();
+</script>
+</body>
+</html>
