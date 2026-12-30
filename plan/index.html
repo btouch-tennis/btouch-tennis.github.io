@@ -58,6 +58,24 @@ const texts = {
         newer: 'BTouchアプリで開いてください',
         singles: 'シングルス', doubles: 'ダブルス', rally: 'ラリー', lesson: 'レッスン',
         time: (h, m) => [h && `${h}時間`, m && `${m}分`].filter(Boolean).join('') },
+  es: { title: 'Tenis', length: 'Duración prevista', kind: 'Tipo', place: 'Lugar', note: 'Nota',
+        add: 'Añadir a mis planes en BTouch', hint: 'Si tienes la app BTouch, puedes añadirlo ahora mismo',
+        damaged: 'No se pudo leer el plan', damagedHint: 'Pide que te envíen el enlace de nuevo',
+        newer: 'Ábrelo en la app BTouch',
+        singles: 'Individuales', doubles: 'Dobles', rally: 'Peloteo', lesson: 'Clase',
+        time: (h, m) => [h && `${h} h`, m && `${m} min`].filter(Boolean).join(' ') },
+  fr: { title: 'Tennis', length: 'Durée', kind: 'Type', place: 'Lieu', note: 'Remarque',
+        add: 'Ajouter à mes rendez-vous dans BTouch', hint: 'Si vous avez l’app BTouch, vous pouvez l’ajouter tout de suite',
+        damaged: 'Rendez-vous illisible', damagedHint: 'Demandez à nouveau le lien',
+        newer: 'Ouvrez-le dans l’app BTouch',
+        singles: 'Simple', doubles: 'Double', rally: 'Échanges', lesson: 'Cours',
+        time: (h, m) => [h && `${h}\u00a0h`, m && `${m}\u00a0min`].filter(Boolean).join(' ') },
+  de: { title: 'Tennis', length: 'Dauer', kind: 'Art', place: 'Ort', note: 'Notiz',
+        add: 'In BTouch eintragen', hint: 'Mit der BTouch-App kannst du den Termin direkt eintragen',
+        damaged: 'Der Termin ist nicht lesbar', damagedHint: 'Lass dir den Link noch einmal schicken',
+        newer: 'Öffne den Termin in der BTouch-App',
+        singles: 'Einzel', doubles: 'Doppel', rally: 'Freies Spiel', lesson: 'Training',
+        time: (h, m) => [h && `${h} h`, m && `${m} min`].filter(Boolean).join(' ') },
 };
 const wanted = (navigator.language || 'en').slice(0, 2);
 const language = wanted in texts ? wanted : 'en';
@@ -83,7 +101,10 @@ function whenText({ on, hasTime }) {
   const date = on.toLocaleDateString(language, {
     year: on.getFullYear() === new Date().getFullYear() ? undefined : 'numeric', month: 'long', day: 'numeric' });
   const weekday = on.toLocaleDateString(language, { weekday: 'short' });
-  const day = { ko: `${date} (${weekday})`, en: `${weekday}, ${date}`, ja: `${date}(${weekday})` }[language];
+  const written = { ko: `${date} (${weekday})`, ja: `${date}(${weekday})`, fr: `${weekday} ${date}` }[language]
+    ?? `${weekday}, ${date}`;
+  // Spanish and French write days in small letters, but not at the start.
+  const day = written[0].toUpperCase() + written.slice(1);
   if (!hasTime) return day;
   // Keeps '오전 10:00' on one line.
   const time = on.toLocaleTimeString(language, { hour: 'numeric', minute: '2-digit' }).replace(/\s/g, '\u00a0');
