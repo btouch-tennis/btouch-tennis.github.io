@@ -8,7 +8,7 @@
 <!-- Messengers show these. The plan itself is after the # of the link, which no
      server gets to see. -->
 <meta property="og:title" content="BTouch 테니스 일정">
-<meta property="og:description" content="눌러서 내 일정에 추가하기 · Tap to add it to your plans">
+<meta property="og:description" content="눌러서 내 일정에 추가하기 · Tap to add it to your plans · タップして自分の予定に追加">
 <title>BTouch</title>
 <style>
   :root { color-scheme: light; --court: #1c54cf; --ink: #0a2044; --quiet: #475a78; --ball: #e2f53c; }
@@ -47,13 +47,20 @@ const texts = {
         singles: '단식', doubles: '복식', rally: '랠리', lesson: '레슨',
         time: (h, m) => [h && `${h}시간`, m && `${m}분`].filter(Boolean).join(' ') },
   en: { title: 'Tennis', length: 'Duration', kind: 'Type', place: 'Place', note: 'Note',
-        add: 'Add to my plans in BTouch', hint: 'You need the BTouch app to add it',
-        damaged: 'Could not read the plan', damagedHint: 'Ask for the link again',
+        add: 'Add to my plans in BTouch', hint: 'If you have the BTouch app, you can add it right away',
+        damaged: "Couldn't read the plan", damagedHint: 'Ask for the link again',
         newer: 'Open it in the BTouch app',
         singles: 'Singles', doubles: 'Doubles', rally: 'Rally', lesson: 'Lesson',
         time: (h, m) => [h && `${h} h`, m && `${m} min`].filter(Boolean).join(' ') },
+  ja: { title: 'テニスの予定', length: '時間', kind: '種類', place: '場所', note: 'メモ',
+        add: 'BTouchで自分の予定に追加', hint: 'BTouchアプリがあれば、すぐに追加できます',
+        damaged: '予定を読み取れませんでした', damagedHint: 'リンクをもう一度送ってもらってください',
+        newer: 'BTouchアプリで開いてください',
+        singles: 'シングルス', doubles: 'ダブルス', rally: 'ラリー', lesson: 'レッスン',
+        time: (h, m) => [h && `${h}時間`, m && `${m}分`].filter(Boolean).join('') },
 };
-const language = (navigator.language || 'en').startsWith('ko') ? 'ko' : 'en';
+const wanted = (navigator.language || 'en').slice(0, 2);
+const language = wanted in texts ? wanted : 'en';
 const t = texts[language];
 const element = (id) => document.getElementById(id);
 
@@ -76,7 +83,7 @@ function whenText({ on, hasTime }) {
   const date = on.toLocaleDateString(language, {
     year: on.getFullYear() === new Date().getFullYear() ? undefined : 'numeric', month: 'long', day: 'numeric' });
   const weekday = on.toLocaleDateString(language, { weekday: 'short' });
-  const day = language === 'ko' ? `${date} (${weekday})` : `${weekday}, ${date}`;
+  const day = { ko: `${date} (${weekday})`, en: `${weekday}, ${date}`, ja: `${date}(${weekday})` }[language];
   if (!hasTime) return day;
   // Keeps '오전 10:00' on one line.
   const time = on.toLocaleTimeString(language, { hour: 'numeric', minute: '2-digit' }).replace(/\s/g, '\u00a0');
